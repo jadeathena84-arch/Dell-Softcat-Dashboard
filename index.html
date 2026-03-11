@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Softcat Sales Insights — Dell Technologies</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #1A0E2E;
+    --navy-light: #221440;
+    --navy-card: #251748;
+    --blue: #E91E7B;
+    --blue-glow: rgba(233,30,123,.25);
+    --cyan: #FF6EB4;
+    --green: #00E68A;
+    --amber: #FFB800;
+    --red: #FF4C6A;
+    --purple: #A855F7;
+    --white: #FFFFFF;
+    --gray: #A99BC4;
+    --border: rgba(255,255,255,.08);
+    --radius: 12px;
+    --sc-pink: #E91E7B;
+    --sc-pink-light: #FF6EB4;
+    --sc-plum: #3B1F5E;
+  }
+  html { font-size: 15px; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); text-decoration: none; }
+
+  /* ── Layout ── */
+  .container { max-width: 1440px; margin: 0 auto; padding: 2rem 2.5rem 4rem; }
+
+  /* ── Top bar ── */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 1rem; border-bottom: 1px solid var(--border); margin-bottom: 2.5rem;
+  }
+  .topbar-logo { display: flex; align-items: center; gap: .75rem; }
+  .topbar-logo svg { width: auto; height: 28px; }
+  .topbar-logo span { font-size: .85rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gray); }
+  .topbar-badge {
+    background: rgba(233,30,123,.12); border: 1px solid rgba(233,30,123,.3);
+    padding: .35rem .9rem; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    color: var(--sc-pink); letter-spacing: .04em; text-transform: uppercase;
+  }
+
+  /* ── Headline Section ── */
+  .headline { text-align: center; margin-bottom: 3rem; }
+  .headline .client-tag {
+    display: inline-block; background: rgba(233,30,123,.1); border: 1px solid rgba(233,30,123,.25);
+    padding: .3rem 1rem; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    color: var(--sc-pink-light); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .headline h1 {
+    font-size: 2.6rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15;
+    background: linear-gradient(135deg, #fff 0%, var(--sc-pink-light) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; margin-bottom: .5rem;
+  }
+  .headline .subtitle { color: var(--gray); font-size: .95rem; }
+
+  /* ── KPI Row ── */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 3rem; }
+  .kpi-card {
+    background: var(--navy-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.5rem; position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--sc-pink), var(--sc-pink-light));
+  }
+  .kpi-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gray); margin-bottom: .5rem; }
+  .kpi-value { font-size: 2.4rem; font-weight: 700; line-height: 1; }
+  .kpi-detail { font-size: .78rem; color: var(--gray); margin-top: .4rem; }
+  .kpi-value.blue { color: var(--blue); }
+  .kpi-value.cyan { color: var(--cyan); }
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.amber { color: var(--amber); }
+
+  /* ── Section Headers ── */
+  .section { margin-bottom: 3rem; }
+  .section-header {
+    display: flex; align-items: center; gap: .75rem; margin-bottom: 1.25rem;
+    padding-bottom: .75rem; border-bottom: 1px solid var(--border);
+  }
+  .section-icon {
+    width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    background: rgba(233,30,123,.12); color: var(--sc-pink); font-size: 1rem;
+  }
+  .section-title { font-size: 1.15rem; font-weight: 600; }
+  .section-subtitle { font-size: .78rem; color: var(--gray); margin-left: auto; }
+
+  /* ── Evaluation Cards Grid ── */
+  .eval-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+  .eval-card {
+    background: var(--navy-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.25rem; transition: border-color .2s, transform .15s;
+    cursor: default;
+  }
+  .eval-card:hover { border-color: rgba(233,30,123,.35); transform: translateY(-2px); }
+  .eval-card-top { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; flex-wrap: wrap; }
+  .eval-category-tag {
+    font-size: .6rem; text-transform: uppercase; letter-spacing: .06em; color: var(--sc-pink-light);
+    background: rgba(233,30,123,.1); padding: .2rem .55rem; border-radius: 6px; white-space: nowrap;
+  }
+  .eval-badge {
+    font-size: .6rem; font-weight: 600; padding: .2rem .55rem; border-radius: 6px;
+    text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; margin-left: auto;
+  }
+  .eval-badge.hot { background: rgba(255,76,106,.15); color: var(--red); }
+  .eval-badge.warm { background: rgba(255,184,0,.15); color: var(--amber); }
+  .eval-badge.new { background: rgba(233,30,123,.12); color: var(--sc-pink); }
+  .eval-sw-name { font-size: 1.1rem; font-weight: 600; margin-bottom: .5rem; line-height: 1.3; }
+  .eval-meta { display: flex; gap: 1.5rem; margin-bottom: .65rem; }
+  .eval-meta-item { font-size: .78rem; color: var(--gray); }
+  .eval-meta-item strong { color: var(--white); font-weight: 600; }
+  .eval-stakeholders { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .eval-stakeholder {
+    font-size: .68rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
+    padding: .15rem .55rem; border-radius: 6px; color: var(--gray);
+  }
+
+  /* ── Heatmap ── */
+  .heatmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: .75rem; }
+  .heatmap-cell {
+    border-radius: var(--radius); padding: 1.25rem; text-align: center;
+    border: 1px solid var(--border); transition: transform .15s;
+  }
+  .heatmap-cell:hover { transform: scale(1.03); }
+  .heatmap-cat { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.7); margin-bottom: .4rem; }
+  .heatmap-count { font-size: 2rem; font-weight: 700; line-height: 1; }
+  .heatmap-threads { font-size: .72rem; color: rgba(255,255,255,.5); margin-top: .25rem; }
+
+  /* ── Stakeholder Table ── */
+  .stakeholder-table { width: 100%; border-collapse: collapse; }
+  .stakeholder-table th {
+    text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--gray); padding: .75rem 1rem; border-bottom: 1px solid var(--border);
+  }
+  .stakeholder-table td { padding: .85rem 1rem; border-bottom: 1px solid var(--border); font-size: .88rem; }
+  .stakeholder-table tr:hover td { background: rgba(233,30,123,.04); }
+  .stakeholder-name { font-weight: 600; }
+  .thread-pills { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .thread-pill {
+    font-size: .68rem; background: rgba(233,30,123,.1); border: 1px solid rgba(233,30,123,.2);
+    padding: .15rem .5rem; border-radius: 6px; color: var(--sc-pink);
+  }
+  .bar-cell { width: 140px; }
+  .bar-bg { height: 6px; background: rgba(255,255,255,.06); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+
+  /* ── Timeline Chart ── */
+  .chart-container {
+    background: var(--navy-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.5rem; height: 320px; position: relative;
+  }
+
+  /* ── Reseller Edge ── */
+  .edge-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.25rem; }
+  .edge-card {
+    background: linear-gradient(135deg, rgba(233,30,123,.08), rgba(255,110,180,.05));
+    border: 1px solid rgba(233,30,123,.2); border-radius: var(--radius);
+    padding: 1.75rem; position: relative;
+  }
+  .edge-number {
+    width: 28px; height: 28px; background: var(--sc-pink); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .78rem; font-weight: 700; margin-bottom: .85rem;
+  }
+  .edge-title { font-size: 1rem; font-weight: 700; margin-bottom: .5rem; line-height: 1.3; }
+  .edge-body { font-size: .82rem; color: var(--gray); line-height: 1.55; }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center; padding-top: 2rem; border-top: 1px solid var(--border);
+    margin-top: 1rem; color: var(--gray); font-size: .72rem;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 1024px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .edge-grid { grid-template-columns: 1fr; }
+    .headline h1 { font-size: 1.8rem; }
+  }
+  @media (max-width: 640px) {
+    .container { padding: 1.5rem 1rem 3rem; }
+    .kpi-row { grid-template-columns: 1fr; }
+    .eval-grid { grid-template-columns: 1fr; }
+    .heatmap-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Top Bar ── -->
+<div class="container">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 120 28" fill="none"><rect x="0" y="2" width="120" height="24" rx="4" fill="#3B1F5E"/><text x="60" y="19" text-anchor="middle" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="13" font-weight="700" letter-spacing="1">softcat</text></svg>
+      <span>Sales Insights</span>
+    </div>
+    <div class="topbar-badge">Live Signal Feed</div>
+  </div>
+
+  <!-- ── Headline ── -->
+  <div class="headline">
+    <div class="client-tag">Client Intelligence Report — Dell Technologies</div>
+    <h1>What Dell Is Evaluating Right Now</h1>
+    <p class="subtitle">Real-time buying intent captured from internal software evaluation queries — before any deal surfaces.</p>
+  </div>
+
+  <!-- ── KPI Row ── -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Queries Intercepted</div>
+      <div class="kpi-value blue">142</div>
+      <div class="kpi-detail">Across sent & incoming signals</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Stakeholders</div>
+      <div class="kpi-value cyan">10</div>
+      <div class="kpi-detail">Named Dell employees driving evaluations</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Software Threads in Play</div>
+      <div class="kpi-value green">48</div>
+      <div class="kpi-detail">Distinct products & categories being evaluated</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Signal Window</div>
+      <div class="kpi-value amber">7 mo</div>
+      <div class="kpi-detail">Aug 2025 — Mar 2026</div>
+    </div>
+  </div>
+
+  <!-- ═══════════ Reseller Edge ═══════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon">&#9733;</div>
+      <div class="section-title">The Reseller Edge</div>
+      <div class="section-subtitle">Walk into your next Dell meeting with these</div>
+    </div>
+    <div class="edge-grid">
+      <div class="edge-card">
+        <div class="edge-number">1</div>
+        <div class="edge-title">Dell Is Actively Replacing Finastra — This Deal Is Live</div>
+        <div class="edge-body">Kaytson Hartung has driven multiple follow-up queries evaluating alternatives for Finastra Confirm Matching Service. They've already scoped jurisdictions (CFTC, FCA, EMIR), confirmed 13K trades/year, and need tri-party matching. This is an active procurement — not research.</div>
+      </div>
+      <div class="edge-card">
+        <div class="edge-number">2</div>
+        <div class="edge-title">A Full Dev-Tools & AI Stack Review Is Underway</div>
+        <div class="edge-body">Emil Jandourek is running 25+ queries across Atlassian plug-ins, ISG software comparisons, Google Maps, WeChat, Cyara, and n8n. This signals a broad platform consolidation — they're evaluating everything from collaboration to automation to testing. Resellers offering bundled dev/AI suites have a window.</div>
+      </div>
+      <div class="edge-card">
+        <div class="edge-number">3</div>
+        <div class="edge-title">Compliance & Data Sovereignty Spending Is Spiking</div>
+        <div class="edge-body">Threads on Sovos, ARKK Consulting, SEC Reporting, Corptax Compliance, D&B Direct Plus, GRAX, and Egnyte show Dell is re-evaluating its entire compliance and data governance stack. Tax, audit, archiving, and regulatory reporting vendors should engage now — before requirements are locked.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ Category Heatmap ═══════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon">&#9632;</div>
+      <div class="section-title">Category Heatmap</div>
+      <div class="section-subtitle">Where Dell's software spend is concentrating</div>
+    </div>
+    <div class="heatmap-grid" id="heatmapGrid"></div>
+  </div>
+
+  <!-- ═══════════ Active Evaluations ═══════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon">&#9679;</div>
+      <div class="section-title">Active Evaluations</div>
+      <div class="section-subtitle">Software threads extracted from subject lines — sorted by signal intensity</div>
+    </div>
+    <div class="eval-grid" id="evalGrid"></div>
+  </div>
+
+  <!-- ═══════════ Stakeholder Activity ═══════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon">&#9650;</div>
+      <div class="section-title">Stakeholder Activity</div>
+      <div class="section-subtitle">Which Dell employees are driving queries</div>
+    </div>
+    <div style="background:var(--navy-card);border:1px solid var(--border);border-radius:var(--radius);overflow-x:auto;">
+      <table class="stakeholder-table" id="stakeholderTable"></table>
+    </div>
+  </div>
+
+  <!-- ═══════════ Timeline ═══════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon">&#9644;</div>
+      <div class="section-title">Query Volume Timeline</div>
+      <div class="section-subtitle">Signal momentum over time</div>
+    </div>
+    <div class="chart-container">
+      <canvas id="timelineChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ── Footer ── -->
+  <div class="footer">
+    Softcat Sales Insights &middot; Client buying-intent intelligence for Dell Technologies &middot; Generated March 11, 2026<br>
+    Powered by Samplify &middot; This report contains proprietary buying-intent signals. Distribution restricted to authorized Softcat account teams.
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA — extracted from Dell email signal logs
+// ═══════════════════════════════════════════════
+const evaluations = [
+  { name:"Atlassian Software Plug-ins", queries:21, category:"Dev Tools & Collaboration", stakeholders:["Emil Jandourek"], lastActivity:"2026-03-07", heat:"hot" },
+  { name:"ISG Software Comparisons", queries:19, category:"Analyst & Research Tools", stakeholders:["Emil Jandourek","Irfan Gilani"], lastActivity:"2026-02-23", heat:"hot" },
+  { name:"Finastra Confirm Matching", queries:4, category:"FinTech & Treasury", stakeholders:["Kaytson Hartung"], lastActivity:"2026-03-09", heat:"hot" },
+  { name:"Cyara (UX/CX Testing)", queries:3, category:"QA & Testing", stakeholders:["Emil Jandourek"], lastActivity:"2026-02-14", heat:"warm" },
+  { name:"Sprinklr / Sprinklr vs Genesys", queries:3, category:"CX & Communications", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-01", heat:"warm" },
+  { name:"Corptax Compliance & SaaS", queries:2, category:"Tax & Compliance", stakeholders:["Kaytson Hartung"], lastActivity:"2026-02-25", heat:"warm" },
+  { name:"Google Maps Platform", queries:2, category:"Geospatial & Mapping", stakeholders:["Emil Jandourek","Eric Young"], lastActivity:"2026-02-20", heat:"warm" },
+  { name:"WeChat", queries:2, category:"CX & Communications", stakeholders:["Emil Jandourek","Eric Young"], lastActivity:"2026-02-17", heat:"new" },
+  { name:"Glean AI", queries:2, category:"AI & Machine Learning", stakeholders:["Frank Ford"], lastActivity:"2026-03-09", heat:"hot" },
+  { name:"Dell Communication Tools", queries:2, category:"CX & Communications", stakeholders:["Frank Ford"], lastActivity:"2026-03-09", heat:"hot" },
+  { name:"D&B Direct Plus API", queries:1, category:"Data & Analytics", stakeholders:["Kaytson Hartung"], lastActivity:"2026-02-25", heat:"new" },
+  { name:"Egnyte", queries:1, category:"Data Governance & Storage", stakeholders:["Eric Young"], lastActivity:"2026-02-25", heat:"new" },
+  { name:"eLaw", queries:1, category:"Legal & Compliance", stakeholders:["Kaytson Hartung"], lastActivity:"2026-02-25", heat:"new" },
+  { name:"Sovos Post Audit API", queries:1, category:"Tax & Compliance", stakeholders:["Kaytson Hartung"], lastActivity:"2026-02-13", heat:"new" },
+  { name:"ARKK Consulting", queries:1, category:"Tax & Compliance", stakeholders:["Kaytson Hartung"], lastActivity:"2026-02-13", heat:"new" },
+  { name:"SEC Reporting Standard", queries:1, category:"Tax & Compliance", stakeholders:["Kaytson Hartung"], lastActivity:"2026-02-14", heat:"new" },
+  { name:"CPA Visions (Multiple Products)", queries:1, category:"Tax & Compliance", stakeholders:["Kaytson Hartung"], lastActivity:"2026-02-13", heat:"new" },
+  { name:"GRAX Alternatives", queries:1, category:"Data Governance & Storage", stakeholders:["Nicholas Hatala"], lastActivity:"2026-03-09", heat:"hot" },
+  { name:"n8n", queries:1, category:"Automation & Integration", stakeholders:["John Dodd"], lastActivity:"2026-02-12", heat:"new" },
+  { name:"Telerik (WinForms)", queries:1, category:"Dev Tools & Collaboration", stakeholders:["John Dodd"], lastActivity:"2026-02-12", heat:"new" },
+  { name:"AppScan Alternative", queries:1, category:"Security", stakeholders:["Shibi Panikkar"], lastActivity:"2026-02-13", heat:"new" },
+  { name:"Google Distributed Platform", queries:1, category:"Cloud Infrastructure", stakeholders:["Shibi Panikkar"], lastActivity:"2026-02-13", heat:"new" },
+  { name:"Electronic Recycling Vendor", queries:1, category:"Sustainability & Operations", stakeholders:["Wai Yim"], lastActivity:"2026-03-04", heat:"new" },
+  { name:"SAP Power Designer", queries:1, category:"Dev Tools & Collaboration", stakeholders:["Arvind Babu"], lastActivity:"2025-09-25", heat:"warm" },
+  { name:"Celonis", queries:1, category:"Process Mining & Automation", stakeholders:["Dell Evaluator"], lastActivity:"2025-09-23", heat:"warm" },
+  { name:"Project Management Software", queries:2, category:"Project Management", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-01", heat:"warm" },
+  { name:"Smartsheets Alternative", queries:1, category:"Project Management", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-22", heat:"warm" },
+  { name:"Sales Navigator", queries:1, category:"Sales Intelligence", stakeholders:["Dell Evaluator"], lastActivity:"2025-09-25", heat:"warm" },
+  { name:"DataRobot", queries:1, category:"AI & Machine Learning", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-01", heat:"warm" },
+  { name:"Galileo AI", queries:1, category:"AI & Machine Learning", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-13", heat:"new" },
+  { name:"Rafay AI", queries:1, category:"AI & Machine Learning", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-13", heat:"new" },
+  { name:"Protecto Vault", queries:1, category:"AI & Machine Learning", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-13", heat:"new" },
+  { name:"Locofy AI", queries:1, category:"AI & Machine Learning", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-13", heat:"new" },
+  { name:"ScrunchAI", queries:1, category:"AI & Machine Learning", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-01", heat:"new" },
+  { name:"Abbyy FineReader 15", queries:1, category:"Document Processing", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-07", heat:"new" },
+  { name:"CrowdTwist", queries:1, category:"Loyalty & CX", stakeholders:["Dell Evaluator"], lastActivity:"2025-09-25", heat:"new" },
+  { name:"Enterprise Vault", queries:1, category:"Data Governance & Storage", stakeholders:["Dell Evaluator"], lastActivity:"2025-09-08", heat:"warm" },
+  { name:"Infoblox", queries:1, category:"Network & Security", stakeholders:["Dell Evaluator"], lastActivity:"2025-09-08", heat:"new" },
+  { name:"Kinsta", queries:1, category:"Cloud Infrastructure", stakeholders:["Dell Evaluator"], lastActivity:"2025-09-08", heat:"new" },
+  { name:"Google Workspace", queries:1, category:"Dev Tools & Collaboration", stakeholders:["Dell Evaluator"], lastActivity:"2025-09-08", heat:"warm" },
+  { name:"Syncfusion", queries:1, category:"Dev Tools & Collaboration", stakeholders:["Dell Evaluator"], lastActivity:"2025-09-08", heat:"new" },
+  { name:"IBM Aspera", queries:1, category:"Data Governance & Storage", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-08", heat:"new" },
+  { name:"ag-Grid", queries:1, category:"Dev Tools & Collaboration", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-22", heat:"new" },
+  { name:"Trados Studio", queries:1, category:"Localization", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-15", heat:"new" },
+  { name:"Stardog (Knowledge Graphs)", queries:1, category:"AI & Machine Learning", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-15", heat:"new" },
+  { name:"HAProxy / Fastly", queries:2, category:"Network & Security", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-22", heat:"warm" },
+  { name:"Adobe Asset Management", queries:1, category:"Content & Creative", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-27", heat:"new" },
+  { name:"OpenText AnswerModule", queries:1, category:"Content & Creative", stakeholders:["Dell Evaluator"], lastActivity:"2025-10-08", heat:"new" },
+];
+
+const stakeholders = [
+  { name:"Emil Jandourek", email:"emil.jandourek@dell.com", queries:25, threads:["Atlassian Plug-ins","ISG Comparisons","Cyara","Google Maps","WeChat","n8n"], role:"Software Analyst" },
+  { name:"Kaytson Hartung", email:"kaytson.hartung@dell.com", queries:9, threads:["Finastra","Corptax","eLaw","D&B","Sovos","ARKK","SEC Reporting","CPA Visions"], role:"Treasury & Compliance" },
+  { name:"Irfan Gilani", email:"irfan.gilani@dell.com", queries:4, threads:["ISG Comparisons"], role:"Evaluator" },
+  { name:"Frank Ford", email:"frank.ford@dell.com", queries:4, threads:["Communication Tools","Glean AI"], role:"Evaluator" },
+  { name:"Eric Young", email:"eric.young@dell.com", queries:2, threads:["Google Maps","Egnyte","WeChat"], role:"Evaluator" },
+  { name:"John Dodd", email:"john.dodd@dell.com", queries:2, threads:["n8n","Telerik"], role:"Developer" },
+  { name:"Shibi Panikkar", email:"shibi.panikkar@dell.com", queries:2, threads:["AppScan","Google Distributed"], role:"Security / Infra" },
+  { name:"Nicholas Hatala", email:"nicholas.hatala@dell.com", queries:1, threads:["GRAX"], role:"Data Governance" },
+  { name:"Wai Yim", email:"wai.yim@dell.com", queries:1, threads:["Electronic Recycling"], role:"Sustainability" },
+  { name:"Greg Ramsey / Arvind Babu", email:"greg.ramsey@dell.com", queries:2, threads:["SAP Power Designer","Homebrew replacement"], role:"Evaluator" },
+];
+
+const categories = [
+  { name:"AI & Machine Learning", count:8, color:"#A855F7", threads:["Glean AI","DataRobot","Galileo","Rafay","Protecto Vault","Locofy","ScrunchAI","Stardog"] },
+  { name:"Dev Tools & Collaboration", count:7, color:"#0066FF", threads:["Atlassian","SAP Power Designer","Google Workspace","Syncfusion","ag-Grid","Telerik"] },
+  { name:"Tax & Compliance", count:5, color:"#FF4C6A", threads:["Corptax","Sovos","ARKK","SEC Reporting","CPA Visions"] },
+  { name:"Data Governance & Storage", count:4, color:"#00E68A", threads:["GRAX","Egnyte","Enterprise Vault","IBM Aspera"] },
+  { name:"CX & Communications", count:4, color:"#FFB800", threads:["Sprinklr","WeChat","Dell Comms","CrowdTwist"] },
+  { name:"FinTech & Treasury", count:4, color:"#FF6B35", threads:["Finastra CMS"] },
+  { name:"Network & Security", count:3, color:"#00D4FF", threads:["Infoblox","HAProxy","Fastly","AppScan"] },
+  { name:"Cloud Infrastructure", count:2, color:"#36B5FF", threads:["Kinsta","Google Distributed Platform"] },
+  { name:"QA & Testing", count:3, color:"#E879F9", threads:["Cyara"] },
+  { name:"Project Management", count:3, color:"#4ADE80", threads:["PM Software","Smartsheets"] },
+  { name:"Analyst & Research Tools", count:19, color:"#F472B6", threads:["ISG Comparisons"] },
+  { name:"Other (Automation, Legal, etc.)", count:6, color:"#94A3B8", threads:["n8n","eLaw","D&B","Trados","Recycling","Adobe","OpenText"] },
+];
+
+const timelineData = {
+  labels:["Aug '25","Sep '25","Oct '25","Nov '25","Dec '25","Jan '26","Feb '26","Mar '26"],
+  values:[1, 28, 38, 0, 0, 0, 30, 18]
+};
+
+// ═══════════════════════════════════════════════
+// RENDER — Evaluation Cards
+// ═══════════════════════════════════════════════
+const evalGrid = document.getElementById('evalGrid');
+evaluations.sort((a,b) => b.queries - a.queries || new Date(b.lastActivity) - new Date(a.lastActivity));
+evaluations.forEach(ev => {
+  const badgeClass = ev.heat === 'hot' ? 'hot' : ev.heat === 'warm' ? 'warm' : 'new';
+  const badgeLabel = ev.heat === 'hot' ? 'High Signal' : ev.heat === 'warm' ? 'Active' : 'Emerging';
+  evalGrid.innerHTML += `
+    <div class="eval-card">
+      <div class="eval-card-top">
+        <span class="eval-category-tag">${ev.category}</span>
+        <span class="eval-badge ${badgeClass}">${badgeLabel}</span>
+      </div>
+      <div class="eval-sw-name">${ev.name}</div>
+      <div class="eval-meta">
+        <div class="eval-meta-item"><strong>${ev.queries}</strong> queries</div>
+        <div class="eval-meta-item">Last: <strong>${ev.lastActivity}</strong></div>
+      </div>
+      <div class="eval-stakeholders">
+        ${ev.stakeholders.map(s => `<span class="eval-stakeholder">${s}</span>`).join('')}
+      </div>
+    </div>`;
+});
+
+// ═══════════════════════════════════════════════
+// RENDER — Heatmap
+// ═══════════════════════════════════════════════
+const heatmapGrid = document.getElementById('heatmapGrid');
+categories.sort((a,b) => b.count - a.count);
+const maxCat = categories[0].count;
+categories.forEach(cat => {
+  const opacity = .12 + (cat.count / maxCat) * .35;
+  heatmapGrid.innerHTML += `
+    <div class="heatmap-cell" style="background:${cat.color}${Math.round(opacity*255).toString(16).padStart(2,'0')}; border-color:${cat.color}33">
+      <div class="heatmap-cat">${cat.name}</div>
+      <div class="heatmap-count" style="color:${cat.color}">${cat.count}</div>
+      <div class="heatmap-threads">${cat.threads.length} product${cat.threads.length>1?'s':''}</div>
+    </div>`;
+});
+
+// ═══════════════════════════════════════════════
+// RENDER — Stakeholder Table
+// ═══════════════════════════════════════════════
+const stTable = document.getElementById('stakeholderTable');
+let stHTML = `<thead><tr><th>Stakeholder</th><th>Likely Role</th><th>Queries</th><th>Threads</th><th style="width:160px">Activity</th></tr></thead><tbody>`;
+const maxQ = stakeholders[0].queries;
+stakeholders.forEach(s => {
+  const pct = (s.queries / maxQ) * 100;
+  stHTML += `<tr>
+    <td><span class="stakeholder-name">${s.name}</span><br><span style="font-size:.72rem;color:var(--gray)">${s.email}</span></td>
+    <td style="color:var(--gray);font-size:.82rem">${s.role}</td>
+    <td style="font-weight:700;color:var(--sc-pink-light)">${s.queries}</td>
+    <td><div class="thread-pills">${s.threads.map(t=>`<span class="thread-pill">${t}</span>`).join('')}</div></td>
+    <td class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+  </tr>`;
+});
+stHTML += '</tbody>';
+stTable.innerHTML = stHTML;
+
+// ═══════════════════════════════════════════════
+// RENDER — Timeline Chart
+// ═══════════════════════════════════════════════
+const ctx = document.getElementById('timelineChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: timelineData.labels,
+    datasets: [{
+      label: 'Queries',
+      data: timelineData.values,
+      backgroundColor: timelineData.values.map((v,i) => i >= 6 ? 'rgba(233,30,123,.85)' : 'rgba(233,30,123,.4)'),
+      borderColor: 'rgba(233,30,123,1)',
+      borderWidth: 1,
+      borderRadius: 6,
+      barThickness: 40,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#251748',
+        titleColor: '#fff',
+        bodyColor: '#A99BC4',
+        borderColor: 'rgba(233,30,123,.3)',
+        borderWidth: 1,
+        padding: 12,
+        cornerRadius: 8,
+      }
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: '#8899B4', font: { size: 12 } },
+        border: { color: 'rgba(255,255,255,.06)' }
+      },
+      y: {
+        grid: { color: 'rgba(255,255,255,.04)' },
+        ticks: { color: '#8899B4', font: { size: 12 } },
+        border: { display: false },
+        beginAtZero: true,
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
